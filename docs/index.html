@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nexus Invoice OCR — Auditoria Inteligente de Faturas</title>
+  <meta name="description" content="Sistema Inteligente de Processamento e Auditoria de Faturas com OCR Multimodal, Validação Matemática Rigorosa e Fila de Revisão Humana." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/styles.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">NX</div>
+        <div>
+          <div class="brand-title">Nexus Invoice OCR <span class="badge badge-blue">v1.0</span></div>
+          <div class="brand-sub">OCR Multimodal • Auditoria Matemática • Fila Humana</div>
+        </div>
+      </div>
+
+      <nav class="nav-pills" aria-label="Navegacao principal">
+        <div id="slidePill" class="slide-pill"></div>
+        <button class="nav-btn active" data-tab="dashboard">Dashboard &amp; Upload</button>
+        <button class="nav-btn" data-tab="review">
+          Fila de Revisão <span id="navCountReview" class="nav-count danger">2</span>
+        </button>
+        <button class="nav-btn" data-tab="approved">
+          Aprovadas &amp; Export <span id="navCountApproved" class="nav-count success">2</span>
+        </button>
+      </nav>
+
+      <div class="topbar-controls">
+        <span id="modeBadge" class="mode-pill"><span class="dot byok"></span> Carregando...</span>
+        <a class="btn" href="https://github.com/lcszero44-cell/nexus-invoice-ocr" target="_blank" rel="noopener">GitHub</a>
+        <button id="themeToggle" class="btn btn-icon" aria-label="Alternar tema">☀️</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- KPI Strip -->
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Faturas Processadas <span class="badge badge-blue">Lote Atual</span></div>
+        <div id="kpiTotal" class="kpi-value tabular">4</div>
+        <div class="kpi-sub">OCR Gemini 2.5 Flash + Fallback Ollama</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Volume Financeiro</div>
+        <div id="kpiVolume" class="kpi-value tabular">R$ 26.675,50</div>
+        <div class="kpi-sub">Conferência exata em centavos (Decimal)</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Aprovadas Automaticamente <span class="badge badge-green">Verde</span></div>
+        <div id="kpiApproved" class="kpi-value tabular" style="color:var(--emerald)">2</div>
+        <div class="kpi-sub">100% integridade matemática e CNPJ válido</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Fila de Revisão Humana <span class="badge badge-red">Bloqueio</span></div>
+        <div id="kpiReview" class="kpi-value tabular" style="color:var(--rose)">2</div>
+        <div id="kpiBlockedSub" class="kpi-sub">R$ 240,00 em divergências bloqueadas</div>
+      </div>
+    </section>
+
+    <!-- TAB 1: Dashboard & Upload -->
+    <section id="tab-dashboard" class="tab-panel active">
+      <div class="hero-row">
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Enviar Fatura ou Nota Fiscal (JPG / PNG / PDF)</h2>
+            <span class="badge badge-blue">BYOK ou Local</span>
+          </div>
+          <div id="dropzone" class="dropzone" role="button" tabindex="0">
+            <div style="font-size:26px">📄⚡</div>
+            <div class="dropzone-title">Arraste uma nota fiscal ou clique para selecionar</div>
+            <p class="dropzone-sub">Suporta NF-e, NFS-e, recibos e faturas em JPG, PNG, WEBP ou PDF (até 15 MB)</p>
+            <input id="fileInput" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf" hidden />
+          </div>
+          <div class="byok-bar">
+            <input id="byokInput" type="password" class="input" placeholder="Cole sua Gemini API Key (BYOK) para OCR real direto no navegador..." />
+            <button id="btnSaveKey" class="btn btn-primary" style="white-space:nowrap">Salvar Key</button>
+          </div>
+          <div id="uploadStatus" style="font-size:12px;color:var(--text-secondary);margin-top:8px">
+            Sem chave? Clique em qualquer uma das 4 faturas de exemplo abaixo — inclusive a Fatura #2 com erro proposital de R$ 240,00!
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Volume Auditado na Semana</h2>
+            <span class="badge badge-green">Zero-Trust Math</span>
+          </div>
+          <div class="chart-wrap">
+            <div id="chartContainer" style="width:100%;height:100%"></div>
+            <div id="chartTooltip" class="chart-tooltip"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-header" style="margin-bottom:14px">
+        <h2 class="panel-title">4 Faturas de Demonstração Clicáveis (Clique para Abrir o Auditor Split-Screen)</h2>
+        <button id="btnResetSamples" class="btn">↻ Restaurar Exemplos</button>
+      </div>
+      <div id="samplesGrid" class="cards-grid"></div>
+    </section>
+
+    <!-- TAB 2: Split-Screen Review Queue -->
+    <section id="tab-review" class="tab-panel">
+      <div class="split-grid">
+        <aside id="queueSidebar" class="queue-sidebar"></aside>
+        <div class="doc-viewer">
+          <div class="panel-header" style="margin-bottom:10px">
+            <h2 class="panel-title">Visualização Fiscal + Bounding Boxes OCR</h2>
+            <span class="badge badge-blue">DANFE / NFS-e</span>
+          </div>
+          <div id="docViewerCanvas" class="doc-canvas"></div>
+        </div>
+        <div id="inspectorPanel" class="inspector"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: Approved & Export -->
+    <section id="tab-approved" class="tab-panel">
+      <div class="panel">
+        <div class="panel-header" style="flex-wrap:wrap">
+          <div>
+            <h2 class="panel-title">Lote Aprovado para Integração ERP</h2>
+            <div style="font-size:12px;color:var(--text-secondary);margin-top:3px">Somente faturas 100% auditadas matematicamente são liberadas para exportação.</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button id="btnExportCsv" class="btn btn-emerald">⬇ Exportar CSV (Excel PT-BR)</button>
+            <button id="btnExportXlsx" class="btn btn-primary">⬇ Exportar Excel (.xlsx)</button>
+            <button id="btnExportJson" class="btn">⬇ Exportar JSON</button>
+          </div>
+        </div>
+        <div style="overflow-x:auto">
+          <table class="items-table">
+            <thead>
+              <tr>
+                <th>Nota</th>
+                <th>Fornecedor</th>
+                <th>CNPJ/CPF</th>
+                <th>Emissão</th>
+                <th>Impostos</th>
+                <th>Total Auditado</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="approvedTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Floating 5s Undo Pill -->
+  <div id="undoPill" class="undo-pill" role="status" aria-live="polite">
+    <span id="undoText">Ação aplicada</span>
+    <button id="btnUndo" class="btn btn-primary" style="padding:5px 12px;font-size:12px">Desfazer</button>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
